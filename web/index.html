@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tello Blocks</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <h1 class="brand"><img src="/logo.png" alt="Tello Blocks" width="2172" height="724"></h1>
+    <div class="connection">
+      <span id="connection-state" class="connection-state" role="status">기체 미확인</span>
+      <button id="probe">연결 확인</button>
+      <button id="probe-detail" title="같은 연결에서 배터리를 20초 뒤 다시 조회합니다">상세 검사</button>
+      <button id="wifi">기체 Wi-Fi</button>
+      <a class="diagnostics-link" href="/diagnostics.log" download>진단 기록 받기</a>
+      <button id="about" class="text-button" type="button">앱 정보</button>
+      <button id="quit" hidden>앱 종료</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside class="panel palette">
+      <h2>블록</h2>
+      <nav id="categories" aria-label="블록 종류"></nav>
+      <p class="hint">블록을 클릭하거나 작업 공간으로 끌어오세요.</p>
+      <div id="palette"></div>
+    </aside>
+
+    <section class="panel editor" aria-labelledby="editor-title">
+      <header class="panel-head">
+        <h2 id="editor-title">비행 프로그램</h2>
+        <div class="row">
+          <button id="example">기본 예제</button>
+          <button id="square">사각형 예제</button>
+          <button id="import">불러오기</button>
+          <button id="export">내보내기</button>
+          <input id="project-file" type="file" accept=".json,application/json" hidden>
+        </div>
+      </header>
+      <div class="board">
+        <button id="root-target" type="button" aria-pressed="true">바깥쪽에 추가</button>
+        <ol id="stack" aria-label="블록 실행 순서"></ol>
+        <p id="empty" class="hint" hidden>왼쪽에서 블록을 추가하세요.</p>
+      </div>
+      <footer class="editor-footer">
+        <span id="project-state" class="hint">이 브라우저에 자동 저장</span>
+        <button id="clear" class="text-button">블록 비우기</button>
+      </footer>
+    </section>
+
+    <aside class="panel monitor">
+      <header class="panel-head"><h2>미리보기</h2><span class="unit">명령으로 그린 2D 경로</span></header>
+      <canvas id="map" width="600" height="420" aria-label="블록의 예상 이동 경로"></canvas>
+      <div class="map-caption"><span>● 출발점</span><span id="altitude"></span></div>
+      <img id="camera" alt="Tello 카메라 영상" hidden>
+      <div id="captures" aria-label="촬영 파일" hidden></div>
+      <section class="controls" aria-label="비행 제어">
+        <div id="status" class="status" role="status">모의 실행 준비</div>
+        <button id="simulate" class="primary">모의 실행</button>
+        <button id="fly">실기체 실행</button>
+        <button id="stop" class="stop" disabled>중단 · 착륙 요청</button>
+        <button id="emergency" class="stop" hidden>모터 강제 정지</button>
+      </section>
+      <section class="log-section" aria-labelledby="log-title">
+        <h2 id="log-title">실행 로그</h2>
+        <ol id="log" aria-live="polite"></ol>
+      </section>
+    </aside>
+  </main>
+  <footer class="app-footer">
+    <div class="app-footer-inner">
+      <a class="provider-mark" href="https://genielabs.io/" target="_blank" rel="noopener noreferrer"
+         aria-label="지니랩스 홈페이지 새 탭에서 열기">
+        <img src="/genielabs-logo.png" alt="지니랩스" width="1500" height="1500">
+      </a>
+      <p class="provider-credit" lang="en">Powered by genielabs.io</p>
+    </div>
+  </footer>
+  <dialog id="confirm-flight" aria-labelledby="confirm-title">
+    <form method="dialog">
+      <h2 id="confirm-title">실기체에서 실행할까요?</h2>
+      <p>연결된 Tello가 이륙합니다. 기체와 비행 구역을 확인하세요.</p>
+      <p id="mission-summary"></p>
+      <div class="row dialog-actions">
+        <button value="cancel" autofocus>취소</button>
+        <button value="fly" class="primary">이륙 및 실행</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="confirm-emergency" aria-labelledby="emergency-title">
+    <form method="dialog">
+      <h2 id="emergency-title">모터를 즉시 정지할까요?</h2>
+      <p>모터가 꺼지면 기체가 떨어집니다. 주변 사람과 기체 상태를 직접 확인하세요.</p>
+      <div class="row dialog-actions">
+        <button value="cancel" autofocus>취소</button>
+        <button value="stop" class="stop">모터 정지 요청</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="configure-wifi" aria-labelledby="wifi-title">
+    <form id="wifi-form">
+      <h2 id="wifi-title">Tello가 만드는 Wi-Fi 변경</h2>
+      <p>기체가 지상에 있을 때 사용하세요. 변경 후 새 이름으로 다시 연결해야 합니다.</p>
+      <label>Wi-Fi 이름 <input name="ssid" required minlength="1" maxlength="24" pattern="[A-Za-z0-9_\-]+" autocomplete="off"></label>
+      <label>Wi-Fi 비밀번호 <input name="password" type="password" required minlength="8" maxlength="63" pattern="[A-Za-z0-9_\-]+" autocomplete="new-password"></label>
+      <div class="row dialog-actions">
+        <button id="cancel-wifi" type="button">취소</button>
+        <button class="primary" type="submit">기체에 적용</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="app-info" aria-labelledby="app-info-title">
+    <h2 id="app-info-title">Tello Blocks 정보</h2>
+    <section aria-labelledby="sdk-source-title">
+      <h3 id="sdk-source-title">Tello SDK 출처</h3>
+      <p>Tello Blocks는 Ryze Tello와 호환되는 독립 개발 교육용 앱입니다. 기체 통신은 Ryze Tech가 공개한 Tello SDK 1.3의 UDP 명령 규격을 바탕으로 구현했습니다.</p>
+      <a href="https://dl-cdn.ryzerobotics.com/downloads/tello/20180910/Tello%20SDK%20Documentation%20EN_1.3.pdf"
+         target="_blank" rel="noreferrer">Ryze Tello SDK 1.3 문서</a>
+    </section>
+    <section aria-labelledby="license-title">
+      <h3 id="license-title">외부 소프트웨어 라이선스</h3>
+      <p>Windows 설치 파일에 포함되는 구성 요소입니다.</p>
+      <ul class="license-list">
+        <li><div><strong>CPython</strong> <span>PSF License</span></div>
+          <a href="/notices/Python-License.txt" data-notice="Python-License.txt" aria-label="CPython 라이선스 전문" target="_blank" rel="noopener" hidden>전문 보기</a></li>
+        <li><div><strong>OpenCV</strong> <span>Apache 2.0 · Python 패키지 MIT</span></div>
+          <div class="license-links">
+            <a href="/notices/OpenCV-License.txt" data-notice="OpenCV-License.txt" aria-label="OpenCV Python 패키지 라이선스 전문" target="_blank" rel="noopener" hidden>MIT 전문</a>
+            <a href="/notices/OpenCV-Third-Party.txt" data-notice="OpenCV-Third-Party.txt" aria-label="OpenCV 라이선스 및 타사 고지 전문" target="_blank" rel="noopener" hidden>타사 고지</a>
+          </div></li>
+        <li><div><strong>NumPy</strong> <span>BSD 3-Clause</span></div>
+          <a href="/notices/NumPy-License.txt" data-notice="NumPy-License.txt" aria-label="NumPy 라이선스 전문" target="_blank" rel="noopener" hidden>전문 보기</a></li>
+        <li><div><strong>FFmpeg</strong> <span>LGPL 2.1 이상</span></div>
+          <a href="/notices/FFmpeg-LGPL-2.1.txt" data-notice="FFmpeg-LGPL-2.1.txt" aria-label="FFmpeg 라이선스 전문" target="_blank" rel="noopener" hidden>전문 보기</a></li>
+      </ul>
+      <p class="hint">Windows 배포판의 <code>Notices</code> 폴더에 라이선스 전문과 FFmpeg 소스 코드 및 빌드 방법이 들어 있습니다.</p>
+    </section>
+    <form method="dialog" class="row dialog-actions">
+      <button autofocus>닫기</button>
+    </form>
+  </dialog>
+</body>
+</html>

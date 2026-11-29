@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tello Blocks 설치 안내</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --background: #f4f6f9;
+      --paper: #fff;
+      --ink: #192234;
+      --muted: #536177;
+      --line: #dce2eb;
+      --blue: #154fcb;
+      font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+      color: var(--ink);
+      background: var(--background);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 760px; margin: auto; padding: clamp(32px, 9vw, 88px) 20px 36px; }
+    header { margin-bottom: 24px; }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: clamp(32px, 6vw, 52px); line-height: 1.15; letter-spacing: -.065em; }
+    h2 { font-size: 22px; line-height: 1.35; letter-spacing: -.035em; }
+    h3 { font-size: 16px; }
+    p { color: var(--muted); }
+    header p, h2 + p, h3 + p { margin-top: 8px; }
+    a { color: var(--blue); text-underline-offset: 3px; }
+    :focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; }
+    .agent, .manual {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: clamp(18px, 4vw, 28px);
+    }
+    .manual { margin-top: 14px; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 18px; }
+    button {
+      border: 1px solid var(--blue);
+      border-radius: 8px;
+      background: var(--blue);
+      color: #fff;
+      cursor: pointer;
+      min-height: 44px;
+      padding: 9px 16px;
+      font: inherit;
+      font-weight: 650;
+    }
+    button:hover { background: #113fa4; }
+    #copy-status { font-size: 14px; }
+    #copy-status:not(:empty) { margin-top: 12px; }
+    textarea {
+      width: 100%;
+      min-height: 10em;
+      margin-top: 12px;
+      padding: 12px;
+      background: var(--background);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      color: var(--ink);
+      font: inherit;
+    }
+    .platforms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 24px; margin: 16px 0; }
+    .platforms p { font-size: 14px; }
+    code { color: var(--ink); overflow-wrap: anywhere; }
+    @media (max-width: 520px) { .platforms { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Tello Blocks 설치</h1>
+      <p>Mac이나 Windows 11에서 블록 코딩과 모의 비행을 시작하세요.</p>
+    </header>
+    <section class="agent" aria-labelledby="agent-title">
+      <h2 id="agent-title">AI 에이전트에게 설치 맡기기</h2>
+      <p>설치할 컴퓨터에서 터미널과 브라우저를 쓸 수 있는 AI 에이전트에 복사한 프롬프트를 붙여넣으세요.</p>
+      <div class="actions">
+        <button id="copy-prompt" type="button">AI로 설치하기</button>
+        <a href="https://github.com/genielabs-io/tello-blocks/blob/main/docs/agent-setup.md">에이전트 안내서</a>
+      </div>
+      <p id="copy-status" role="status"></p>
+      <textarea id="prompt" aria-label="Tello Blocks 설치 프롬프트" readonly hidden>이 컴퓨터에 Tello Blocks를 설치하고 브라우저에서 열어줘.
+https://github.com/genielabs-io/tello-blocks/blob/main/docs/agent-setup.md 를 읽고 macOS 또는 Windows 11에 맞는 절차를 실행해줘.
+시작 전에 Python 3.9 이상이 실행되는지 확인하고, 없거나 버전이 낮으면 안내서에 있는 운영체제별 방법으로 먼저 설치해줘. 설치가 끝나면 Python 버전을 다시 확인해줘.
+공식 GitHub 릴리스의 소스 ZIP을 받아 풀고 server.py를 실행해줘. 마지막에는 사각형 예제로 모의 실행까지만 확인하고, 앱 주소와 결과를 알려줘.</textarea>
+    </section>
+    <section class="manual" aria-labelledby="manual-title">
+      <h2 id="manual-title">직접 설치하기</h2>
+      <p>Python 3.9 이상과 최신 릴리스의 소스 ZIP이 필요합니다.</p>
+      <div class="platforms">
+        <div>
+          <h3>macOS</h3>
+          <p>압축을 푼 폴더에서 <code>python3 server.py</code>를 실행합니다.</p>
+        </div>
+        <div>
+          <h3>Windows 11</h3>
+          <p>압축을 푼 폴더에서 <code>py -3 server.py</code>를 실행합니다.</p>
+        </div>
+      </div>
+      <a href="https://github.com/genielabs-io/tello-blocks/releases/latest">최신 릴리스에서 소스 ZIP 받기</a>
+    </section>
+  </main>
+  <script>
+    const button = document.getElementById("copy-prompt");
+    const prompt = document.getElementById("prompt");
+    const status = document.getElementById("copy-status");
+
+    async function copyPrompt() {
+      try {
+        await navigator.clipboard.writeText(prompt.value);
+      } catch {
+        prompt.hidden = false;
+        prompt.focus();
+        prompt.select();
+        let copied = false;
+        try {
+          copied = document.execCommand("copy");
+        } catch {
+          copied = false;
+        }
+        if (!copied) {
+          status.textContent = "선택된 프롬프트를 복사해 AI 에이전트에 붙여넣으세요.";
+          return;
+        }
+        prompt.hidden = true;
+        button.focus();
+      }
+      status.textContent = "복사했습니다. AI 에이전트에 붙여넣으세요.";
+    }
+
+    button.addEventListener("click", copyPrompt);
+  </script>
+</body>
+</html>
